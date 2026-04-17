@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Markdown Preview — Zero Tracking</title>
+<meta name="description" content="Live Markdown previewer. Zero tracking, zero server, works offline.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github.min.css" id="hljs-light">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github-dark.min.css" id="hljs-dark" disabled>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#f8f9fa;--surface:#fff;--border:#d0d7de;--text:#1f2328;--text2:#656d76;--accent:#0969da;--radius:6px}
+[data-theme="dark"]{--bg:#0d1117;--surface:#161b22;--border:#30363d;--text:#e6edf3;--text2:#8b949e;--accent:#58a6ff}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;transition:background .2s}
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
+header h1{font-size:16px;font-weight:600}
+header h1 a{color:var(--text);text-decoration:none}
+.actions{display:flex;gap:6px;align-items:center}
+button,.btn{padding:4px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);cursor:pointer;font-size:12px;line-height:1.5;transition:background .1s}
+button:hover{background:var(--border)}
+.btn-accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-accent:hover{opacity:.85}
+.toolbar{display:flex;gap:2px;padding:4px 16px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.toolbar button{padding:2px 8px;font-size:13px;border:none;background:none;color:var(--text2);border-radius:3px}
+.toolbar button:hover{background:var(--border);color:var(--text)}
+.toolbar .sep{width:1px;background:var(--border);margin:0 4px}
+.main{display:flex;flex:1;overflow:hidden}
+.editor-pane,.preview-pane{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.editor-pane{border-right:1px solid var(--border)}
+.pane-header{padding:4px 12px;font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;background:var(--surface);border-bottom:1px solid var(--border)}
+textarea{flex:1;padding:16px;border:none;outline:none;resize:none;font-family:'SF Mono',SFMono-Regular,Consolas,'Liberation Mono',Menlo,monospace;font-size:14px;line-height:1.6;background:var(--bg);color:var(--text);tab-size:2}
+#preview{flex:1;padding:24px;overflow-y:auto;background:var(--surface);line-height:1.7}
+#preview h1,#preview h2,#preview h3,#preview h4{margin:24px 0 12px;font-weight:600;line-height:1.25}
+#preview h1{font-size:2em;padding-bottom:.3em;border-bottom:1px solid var(--border)}
+#preview h2{font-size:1.5em;padding-bottom:.3em;border-bottom:1px solid var(--border)}
+#preview h3{font-size:1.25em}
+#preview p{margin:0 0 16px}
+#preview code{padding:.2em .4em;font-size:85%;background:var(--bg);border-radius:3px;font-family:'SF Mono',SFMono-Regular,Consolas,monospace}
+#preview pre{margin:0 0 16px;padding:16px;overflow-x:auto;border-radius:var(--radius);background:var(--bg)}
+#preview pre code{padding:0;background:none;font-size:85%}
+#preview blockquote{margin:0 0 16px;padding:0 16px;border-left:4px solid var(--accent);color:var(--text2)}
+#preview ul,#preview ol{margin:0 0 16px;padding-left:2em}
+#preview li{margin:4px 0}
+#preview table{border-collapse:collapse;margin:0 0 16px;width:100%}
+#preview th,#preview td{padding:6px 13px;border:1px solid var(--border)}
+#preview th{font-weight:600;background:var(--bg)}
+#preview tr:nth-child(even){background:var(--bg)}
+#preview img{max-width:100%}
+#preview hr{border:none;border-top:2px solid var(--border);margin:24px 0}
+#preview a{color:var(--accent);text-decoration:none}
+#preview a:hover{text-decoration:underline}
+#preview input[type="checkbox"]{margin-right:6px}
+.stats{padding:2px 16px;font-size:11px;color:var(--text2);background:var(--surface);border-top:1px solid var(--border);flex-shrink:0}
+.drop-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:center;justify-content:center}
+.drop-overlay.active{display:flex}
+.drop-box{background:var(--surface);padding:40px;border-radius:8px;text-align:center;font-size:18px;font-weight:600}
+@media(max-width:768px){.main{flex-direction:column}.editor-pane{border-right:none;border-bottom:1px solid var(--border)}}
+</style>
+</head>
+<body>
+<header>
+<h1><a href="#">📝 Markdown Preview</a></h1>
+<div class="actions">
+<button onclick="toggleTheme()" id="themeBtn" title="Toggle theme">🌙</button>
+<button onclick="exportHTML()" title="Copy HTML to clipboard">📋 HTML</button>
+<button onclick="importFile()" title="Import .md file">📂</button>
+<button onclick="clearAll()" title="Clear editor">🗑️</button>
+<a href="https://github.com/t4net-crawbot/markdown-preview" target="_blank" style="font-size:12px;color:var(--text2);text-decoration:none">GitHub</a>
+</div>
+</header>
+<div class="toolbar">
+<button onclick="wrap('**','**')" title="Bold (Ctrl+B)"><b>B</b></button>
+<button onclick="wrap('*','*')" title="Italic (Ctrl+I)"><i>I</i></button>
+<button onclick="wrap('~~','~~')" title="Strikethrough"><s>S</s></button>
+<div class="sep"></div>
+<button onclick="wrap('`','`')" title="Inline code">&lt;/&gt;</button>
+<button onclick="wrap('\n```\n','\n```\n')" title="Code block">{ }</button>
+<div class="sep"></div>
+<button onclick="insert('# ')" title="H1">H1</button>
+<button onclick="insert('## ')" title="H2">H2</button>
+<button onclick="insert('### ')" title="H3">H3</button>
+<div class="sep"></div>
+<button onclick="insert('- ')" title="Bullet list">• List</button>
+<button onclick="insert('1. ')" title="Numbered list">1. List</button>
+<button onclick="insert('- [ ] ')" title="Task list">☐ Task</button>
+<div class="sep"></div>
+<button onclick="insert('> ')" title="Blockquote">❝ Quote</button>
+<button onclick="insert('---\n')" title="Horizontal rule">─ Rule</button>
+<button onclick="insertLink()" title="Link (Ctrl+K)">🔗 Link</button>
+</div>
+<div class="main">
+<div class="editor-pane">
+<div class="pane-header">Markdown</div>
+<textarea id="editor" spellcheck="false" placeholder="Type or paste Markdown here..."></textarea>
+</div>
+<div class="preview-pane">
+<div class="pane-header">Preview</div>
+<div id="preview"></div>
+</div>
+</div>
+<div class="stats"><span id="statsText">0 words · 0 characters · 0 lines</span></div>
+<div class="drop-overlay" id="dropOverlay"><div class="drop-box">Drop .md file here</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11/highlight.min.js"></script>
+<script>
+const editor=document.getElementById('editor'),preview=document.getElementById('preview'),statsEl=document.getElementById('statsText');
+let dark=window.matchMedia('(prefers-color-scheme:dark)').matches;
+function initTheme(){if(localStorage.getItem('md-theme'))dark=localStorage.getItem('md-theme')==='dark';applyTheme()}
+function applyTheme(){document.documentElement.setAttribute('data-theme',dark?'dark':'light');document.getElementById('hljs-light').disabled=dark;document.getElementById('hljs-dark').disabled=!dark;document.getElementById('themeBtn').textContent=dark?'☀️':'🌙';localStorage.setItem('md-theme',dark?'dark':'light')}
+function toggleTheme(){dark=!dark;applyTheme();render()}
+function render(){if(typeof marked==='undefined'){preview.innerHTML='<p style="color:var(--text2)">Loading Markdown parser...</p>';return}const html=marked.parse(editor.value);preview.innerHTML=html;preview.querySelectorAll('pre code').forEach(b=>{if(typeof hljs!=='undefined')hljs.highlightElement(b)});updateStats()}
+function updateStats(){const t=editor.value,w=t.trim()?t.trim().split(/\s+/).length:0;statsEl.textContent=`${w} words · ${t.length} characters · ${t.split('\n').length} lines`}
+function wrap(b,a){const s=editor.selectionStart,e=editor.selectionEnd,t=editor.value;editor.value=t.substring(0,s)+b+t.substring(s,e)+a+t.substring(e);editor.selectionStart=s+b.length;editor.selectionEnd=e+b.length;editor.focus();save();render()}
+function insert(t){const s=editor.selectionStart;editor.value=editor.value.substring(0,s)+t+editor.value.substring(s);editor.selectionStart=editor.selectionEnd=s+t.length;editor.focus();save();render()}
+function insertLink(){const s=editor.selectionStart,e=editor.selectionEnd,sel=editor.value.substring(s,e);wrap('[','](url)')}
+function exportHTML(){const html=preview.innerHTML;navigator.clipboard.writeText(html).then(()=>{const b=document.querySelector('[onclick="exportHTML()"]');b.textContent='✅ Copied!';setTimeout(()=>b.textContent='📋 HTML',1500)})}
+function importFile(){const i=document.createElement('input');i.type='file';i.accept='.md,.markdown,.txt';i.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{editor.value=ev.target.result;save();render()};r.readAsText(f)};i.click()}
+function clearAll(){if(editor.value&&!confirm('Clear all content?'))return;editor.value='';save();render()}
+function save(){try{localStorage.setItem('md-content',editor.value)}catch(e){}}
+function load(){try{const c=localStorage.getItem('md-content');if(c)editor.value=c;if(location.hash.length>1){editor.value=decodeURIComponent(location.hash.slice(1))}}catch(e){}}
+let debounce;editor.addEventListener('input',()=>{clearTimeout(debounce);debounce=setTimeout(()=>{save();render()},150)});
+editor.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey){if(e.key==='b'){e.preventDefault();wrap('**','**')}if(e.key==='i'){e.preventDefault();wrap('*','*')}if(e.key==='k'){e.preventDefault();insertLink()}}if(e.key==='Tab'){e.preventDefault();const s=editor.selectionStart;editor.value=editor.value.substring(0,s)+'  '+editor.value.substring(s);editor.selectionStart=editor.selectionEnd=s+2;save();render()}});
+document.addEventListener('dragover',e=>{e.preventDefault();document.getElementById('dropOverlay').classList.add('active')});
+document.addEventListener('dragleave',e=>{if(e.relatedTarget)return;document.getElementById('dropOverlay').classList.remove('active')});
+document.addEventListener('drop',e=>{e.preventDefault();document.getElementById('dropOverlay').classList.remove('active');const f=e.dataTransfer.files[0];if(f){const r=new FileReader();r.onload=ev=>{editor.value=ev.target.result;save();render()};r.readAsText(f)}});
+marked.setOptions({gfm:true,breaks:true});
+load();initTheme();render();
+</script>
+</body>
+</html>
